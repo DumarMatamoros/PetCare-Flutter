@@ -41,7 +41,7 @@ class MascotasScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Mis mascotas')),
       body: RecargarAlVolver(
         ruta: '/mascotas',
-        alVolver: vm.cargar,
+        alVolver: () => vm.cargar(silencioso: true),
         child: contenido,
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -72,23 +72,27 @@ class MascotasScreen extends StatelessWidget {
               ? const VistaVacia(
                   mensaje: 'Ninguna mascota coincide con la búsqueda',
                 )
-              : ListView.builder(
-                  itemCount: mascotas.length,
-                  itemBuilder: (context, index) {
-                    final mascota = mascotas[index];
-                    return ListTile(
-                      leading: _FotoMascota(mascota: mascota),
-                      title: Text(mascota.nombre),
-                      subtitle: Text(
-                        [
-                          mascota.especie,
-                          mascota.raza,
-                        ].where((s) => s.isNotEmpty).join(' · '),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _abrir(context, '/mascotas/${mascota.id}'),
-                    );
-                  },
+              : RefreshIndicator(
+                  onRefresh: () => vm.cargar(silencioso: true),
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: mascotas.length,
+                    itemBuilder: (context, index) {
+                      final mascota = mascotas[index];
+                      return ListTile(
+                        leading: _FotoMascota(mascota: mascota),
+                        title: Text(mascota.nombre),
+                        subtitle: Text(
+                          [
+                            mascota.especie,
+                            mascota.raza,
+                          ].where((s) => s.isNotEmpty).join(' · '),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _abrir(context, '/mascotas/${mascota.id}'),
+                      );
+                    },
+                  ),
                 ),
         ),
       ],

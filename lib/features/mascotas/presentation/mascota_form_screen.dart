@@ -6,10 +6,26 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/estado/estado_carga.dart';
-import '../../../core/widgets/vista_error.dart';
 import '../../../core/utilidades/formato.dart';
+import '../../../core/widgets/confirmar_descartar.dart';
+import '../../../core/widgets/vista_error.dart';
 import '../domain/mascota.dart';
 import 'mascota_form_view_model.dart';
+
+/// Especies que se ofrecen como atajo; se puede escribir cualquier otra.
+const especiesSugeridas = ['Perro', 'Gato', 'Ave', 'Conejo'];
+
+/// Opciones de sexo. La cadena vacía es "Sin especificar".
+const opcionesSexo = ['Macho', 'Hembra'];
+
+/// Convierte lo guardado antes como texto libre ("hembra", "M") a una opción.
+/// Si no se reconoce, se conserva tal cual para no perder el dato.
+String normalizarSexo(String valor) {
+  final limpio = valor.trim().toLowerCase();
+  if (limpio == 'macho' || limpio == 'm') return 'Macho';
+  if (limpio == 'hembra' || limpio == 'h') return 'Hembra';
+  return valor.trim();
+}
 
 class MascotaFormScreen extends StatefulWidget {
   const MascotaFormScreen({super.key});
@@ -21,8 +37,8 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
   final nombre = TextEditingController();
   final especie = TextEditingController();
   final raza = TextEditingController();
-  final sexo = TextEditingController();
   final peso = TextEditingController();
+  String sexo = '';
   DateTime? fecha;
   XFile? foto;
   Uint8List? fotoBytes;
@@ -30,12 +46,21 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
   bool cargado = false;
   String? errorPeso;
 
+  /// Estado del formulario al abrirlo, para saber si hay cambios sin guardar.
+  String? _firmaInicial;
+
+  @override
+  void initState() {
+    super.initState();
+    // Los chips de especie se marcan según lo escrito.
+    especie.addListener(() => setState(() {}));
+  }
+
   @override
   void dispose() {
     nombre.dispose();
     especie.dispose();
     raza.dispose();
-    sexo.dispose();
     peso.dispose();
     super.dispose();
   }
@@ -45,13 +70,25 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
     nombre.text = m.nombre;
     especie.text = m.especie;
     raza.text = m.raza;
-    sexo.text = m.sexo;
+    sexo = normalizarSexo(m.sexo);
     peso.text = m.pesoKg == null
         ? ''
         : pesoLegible(m.pesoKg!).replaceAll(' kg', '');
     fecha = m.fechaNacimiento;
     cargado = true;
   }
+
+  String _firma() => [
+    nombre.text.trim(),
+    especie.text.trim(),
+    raza.text.trim(),
+    sexo,
+    peso.text.trim(),
+    fecha?.toIso8601String() ?? '',
+    foto?.path ?? '',
+  ].join('|');
+
+  bool get _hayCambios => _firmaInicial != null && _firma() != _firmaInicial;
 
   Future<void> _elegirFoto() async {
     try {
@@ -103,14 +140,28 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
       nombre: nombre.text.trim(),
       especie: especie.text.trim(),
       raza: raza.text.trim(),
-      sexo: sexo.text.trim(),
+      sexo: sexo,
       pesoKg: pesoNumero,
       fechaNacimiento: fecha,
       fotoPath: original?.fotoPath,
     );
     final vm = context.read<MascotaFormViewModel>();
     final exito = await vm.guardar(mascota, fotoNueva: foto);
-    if (mounted && exito) context.pop();
+    if (!mounted || !exito) return;
+    // El mensaje sale en la pantalla a la que se vuelve.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          vm.id == null ? 'Mascota registrada' : 'Cambios guardados',
+        ),
+      ),
+    );
+    context.pop();
+  }
+
+  Future<void> _alSalir(bool salio, Object? _) async {
+    if (salio) return;
+    if (await confirmarDescartar(context) && mounted) context.pop();
   }
 
   @override
@@ -129,109 +180,155 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
         );
       }
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(vm.id == null ? 'Registrar mascota' : 'Editar mascota'),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Center(
-                child: CircleAvatar(
-                  radius: 45,
-                  backgroundImage: fotoBytes == null
-                      ? null
-                      : MemoryImage(fotoBytes!),
-                  child: foto == null ? const Icon(Icons.pets, size: 40) : null,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: vm.guardando ? null : _elegirFoto,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: const Text('Elegir foto'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: nombre,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'Nombre *',
-                  errorText: vm.errores['nombre'],
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: especie,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: 'Especie *',
-                  errorText: vm.errores['especie'],
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: raza,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Raza'),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: sexo,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Sexo'),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: peso,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Peso (kg)',
-                  errorText: errorPeso ?? vm.errores['pesoKg'],
-                ),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                onTap: _seleccionarFecha,
-                title: const Text('Fecha de nacimiento'),
-                subtitle: Text(
-                  fecha == null ? 'Sin fecha' : fechaLegible(fecha!),
-                ),
-                trailing: IconButton(
-                  tooltip: 'Elegir fecha de nacimiento',
-                  onPressed: _seleccionarFecha,
-                  icon: const Icon(Icons.calendar_today),
-                ),
-              ),
-              if (fecha != null)
-                TextButton(
-                  onPressed: () => setState(() => fecha = null),
-                  child: const Text('Quitar fecha'),
-                ),
-              if (vm.error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    vm.error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+    _firmaInicial ??= _firma();
+
+    return PopScope(
+      // Si hay cambios, "Atrás" pregunta antes de descartarlos.
+      canPop: !_hayCambios || vm.guardando,
+      onPopInvokedWithResult: _alSalir,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(vm.id == null ? 'Registrar mascota' : 'Editar mascota'),
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Center(
+                  child: CircleAvatar(
+                    radius: 45,
+                    backgroundImage: fotoBytes == null
+                        ? null
+                        : MemoryImage(fotoBytes!),
+                    child: foto == null
+                        ? const Icon(Icons.pets, size: 40)
+                        : null,
                   ),
                 ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: vm.guardando ? null : _guardar,
-                child: Text(vm.guardando ? 'Guardando…' : 'Guardar'),
-              ),
-            ],
+                TextButton.icon(
+                  onPressed: vm.guardando ? null : _elegirFoto,
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Elegir foto'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: nombre,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Nombre *',
+                    errorText: vm.errores['nombre'],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: especie,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: 'Especie *',
+                    errorText: vm.errores['especie'],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final opcion in especiesSugeridas)
+                      ChoiceChip(
+                        label: Text(opcion),
+                        selected:
+                            especie.text.trim().toLowerCase() ==
+                            opcion.toLowerCase(),
+                        onSelected: (_) => especie.text = opcion,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: raza,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'Raza'),
+                ),
+                const SizedBox(height: 16),
+                Text('Sexo', style: Theme.of(context).textTheme.bodyLarge),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final opcion in [
+                      ...opcionesSexo,
+                      // Un valor antiguo que no coincide se sigue mostrando.
+                      if (sexo.isNotEmpty && !opcionesSexo.contains(sexo)) sexo,
+                    ])
+                      ChoiceChip(
+                        label: Text(opcion),
+                        selected: sexo == opcion,
+                        onSelected: (_) => setState(() => sexo = opcion),
+                      ),
+                    ChoiceChip(
+                      label: const Text('Sin especificar'),
+                      selected: sexo.isEmpty,
+                      onSelected: (_) => setState(() => sexo = ''),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: peso,
+                  onChanged: (_) => setState(() {}),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Peso (kg)',
+                    errorText: errorPeso ?? vm.errores['pesoKg'],
+                  ),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  onTap: _seleccionarFecha,
+                  title: const Text('Fecha de nacimiento'),
+                  subtitle: Text(
+                    fecha == null
+                        ? 'Sin fecha'
+                        : '${fechaLegible(fecha!)} · ${edadLegible(fecha!)}',
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Elegir fecha de nacimiento',
+                    onPressed: _seleccionarFecha,
+                    icon: const Icon(Icons.calendar_today),
+                  ),
+                ),
+                if (fecha != null)
+                  TextButton(
+                    onPressed: () => setState(() => fecha = null),
+                    child: const Text('Quitar fecha'),
+                  ),
+                if (vm.error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      vm.error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: vm.guardando ? null : _guardar,
+                  child: Text(vm.guardando ? 'Guardando…' : 'Guardar'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -19,9 +19,13 @@ class MascotasViewModel extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> cargar() async {
-    estado = const Cargando();
-    notifyListeners();
+  /// Con [silencioso], la lista actual se mantiene mientras llega la
+  /// respuesta (al deslizar para actualizar o al volver a la lista).
+  Future<void> cargar({bool silencioso = false}) async {
+    if (!silencioso || estado is! Datos<List<Mascota>>) {
+      estado = const Cargando();
+      notifyListeners();
+    }
     try {
       final mascotas = await _repositorio.obtenerMascotas();
       estado = mascotas.isEmpty ? const Vacio() : Datos(mascotas);
