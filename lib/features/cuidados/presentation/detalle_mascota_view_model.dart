@@ -35,10 +35,14 @@ class DetalleMascotaViewModel extends ChangeNotifier {
 
   int _solicitud = 0;
 
-  Future<void> cargar() async {
+  /// Con [silencioso], lo que ya se muestra se mantiene mientras llega la
+  /// respuesta (al deslizar para actualizar o al volver de un formulario).
+  Future<void> cargar({bool silencioso = false}) async {
     final solicitud = ++_solicitud;
-    _estado = const Cargando();
-    notifyListeners();
+    if (!silencioso || _estado is! Datos<DetalleMascotaDatos>) {
+      _estado = const Cargando();
+      notifyListeners();
+    }
 
     EstadoCarga<DetalleMascotaDatos> resultado;
 
@@ -69,7 +73,7 @@ class DetalleMascotaViewModel extends ChangeNotifier {
   Future<String?> eliminarCuidado(int cuidadoId) async {
     try {
       await _cuidadosRepositorio.eliminar(cuidadoId);
-      await cargar();
+      await cargar(silencioso: true);
       return null;
     } on Fallo catch (fallo) {
       return fallo.mensaje;

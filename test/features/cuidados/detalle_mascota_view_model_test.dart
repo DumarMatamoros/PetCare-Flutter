@@ -150,4 +150,14 @@ void main() {
 
     verify(() => mascotasRepositorio.eliminar(1)).called(1);
   });
+
+  test('la recarga silenciosa mantiene los datos mientras carga', () async {
+    await viewModel.cargar();
+    final estados = <EstadoCarga<DetalleMascotaDatos>>[];
+    viewModel.addListener(() => estados.add(viewModel.estado));
+
+    await viewModel.cargar(silencioso: true);
+
+    expect(estados, [isA<Datos<DetalleMascotaDatos>>()]);
+  });
 }

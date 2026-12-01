@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/estado/estado_carga.dart';
+import '../../../core/utilidades/formato.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../../../core/widgets/vista_vacia.dart';
-import '../../../core/utilidades/formato.dart';
 import '../../ajustes/domain/preferencias.dart';
 import '../../ajustes/presentation/ajustes_view_model.dart';
 import '../../mascotas/domain/mascota.dart';
@@ -52,34 +52,39 @@ class DetalleMascotaScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(mascota.nombre)),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: ancho >= 800
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _datosMascota(
-                        context,
-                        mascota,
-                        datos.urlFoto,
-                        modelo,
+        // Deslizar hacia abajo recarga sin ocultar lo que ya se ve.
+        child: RefreshIndicator(
+          onRefresh: () => modelo.cargar(silencioso: true),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: ancho >= 800
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _datosMascota(
+                          context,
+                          mascota,
+                          datos.urlFoto,
+                          modelo,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: _historial(context, datos.cuidados, modelo),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _datosMascota(context, mascota, datos.urlFoto, modelo),
-                    const SizedBox(height: 20),
-                    _historial(context, datos.cuidados, modelo),
-                  ],
-                ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _historial(context, datos.cuidados, modelo),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _datosMascota(context, mascota, datos.urlFoto, modelo),
+                      const SizedBox(height: 20),
+                      _historial(context, datos.cuidados, modelo),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -216,7 +221,10 @@ class DetalleMascotaScreen extends StatelessWidget {
             if (mascota.raza.isNotEmpty) Text('Raza: ${mascota.raza}'),
             if (mascota.sexo.isNotEmpty) Text('Sexo: ${mascota.sexo}'),
             if (mascota.fechaNacimiento != null)
-              Text('Nacimiento: ${fechaLegible(mascota.fechaNacimiento!)}'),
+              Text(
+                'Nacimiento: ${fechaLegible(mascota.fechaNacimiento!)} '
+                '(${edadLegible(mascota.fechaNacimiento!)})',
+              ),
             if (mascota.pesoKg != null)
               Text('Peso: ${pesoLegible(mascota.pesoKg!)}'),
             const SizedBox(height: 16),
@@ -227,7 +235,7 @@ class DetalleMascotaScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () async {
                     await context.push('/mascotas/${modelo.mascotaId}/editar');
-                    if (context.mounted) await modelo.cargar();
+                    if (context.mounted) await modelo.cargar(silencioso: true);
                   },
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Editar'),
@@ -237,7 +245,7 @@ class DetalleMascotaScreen extends StatelessWidget {
                     await context.push(
                       '/mascotas/${modelo.mascotaId}/cuidados/nuevo',
                     );
-                    if (context.mounted) await modelo.cargar();
+                    if (context.mounted) await modelo.cargar(silencioso: true);
                   },
                   icon: const Icon(Icons.add),
                   label: const Text('Registrar cuidado'),
@@ -347,9 +355,10 @@ class DetalleMascotaScreen extends StatelessWidget {
 
     final mensaje = await modelo.eliminarCuidado(cuidadoId);
 
-    if (mensaje != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(mensaje)));
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(mensaje ?? 'Cuidado eliminado')));
     }
   }
 
@@ -384,6 +393,9 @@ class DetalleMascotaScreen extends StatelessWidget {
     if (!context.mounted) return;
 
     if (mensaje == null) {
+      // El mensaje sale en la lista, a la que se vuelve.
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Mascota eliminada')));
       context.pop();
     } else {
       ScaffoldMessenger.of(context)
