@@ -12,4 +12,13 @@ void main() {
     expect(pesoLegible(25.5), '25,5 kg');
     expect(pesoLegible(3.25), '3,25 kg');
   });
+
+  test('edadLegible cuenta meses y años cumplidos', () {
+    final hoy = DateTime(2026, 12, 1);
+    expect(edadLegible(DateTime(2026, 11, 20), hoy: hoy), 'Menos de un mes');
+    expect(edadLegible(DateTime(2026, 11, 1), hoy: hoy), '1 mes');
+    expect(edadLegible(DateTime(2026, 6, 15), hoy: hoy), '5 meses');
+    expect(edadLegible(DateTime(2025, 12, 1), hoy: hoy), '1 año');
+    expect(edadLegible(DateTime(2023, 12, 2), hoy: hoy), '2 años');
+  });
 }
