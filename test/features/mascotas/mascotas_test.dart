@@ -76,4 +76,22 @@ void main() {
     expect(vm.visibles(OrdenMascotas.nombre).single.nombre, 'Luna');
     vm.dispose();
   });
+
+  test('la recarga silenciosa no oculta la lista mientras carga', () async {
+    repo.mascotas = [const Mascota(id: 1, nombre: 'Luna', especie: 'Perro')];
+    final vm = MascotasViewModel(repo);
+    await vm.cargar();
+    final estados = <Object>[];
+    vm.addListener(() => estados.add(vm.estado));
+
+    repo.mascotas = [
+      ...repo.mascotas,
+      const Mascota(id: 2, nombre: 'Max', especie: 'Gato'),
+    ];
+    await vm.cargar(silencioso: true);
+
+    expect(estados.whereType<Cargando<List<Mascota>>>(), isEmpty);
+    expect(vm.visibles(OrdenMascotas.nombre), hasLength(2));
+    vm.dispose();
+  });
 }

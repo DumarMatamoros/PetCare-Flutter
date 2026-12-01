@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/estado/estado_carga.dart';
+import '../../../core/router/recargar_al_volver.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../../../core/widgets/vista_vacia.dart';
 import '../../ajustes/domain/preferencias.dart';
@@ -15,10 +16,8 @@ class MascotasScreen extends StatelessWidget {
   const MascotasScreen({super.key, this.orden = OrdenMascotas.nombre});
   final OrdenMascotas orden;
 
-  Future<void> _abrir(BuildContext context, String ruta) async {
-    await context.push(ruta);
-    if (context.mounted) context.read<MascotasViewModel>().cargar();
-  }
+  // La lista se recarga al volver a ella (ver `RecargarAlVolver`).
+  void _abrir(BuildContext context, String ruta) => context.push(ruta);
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +39,11 @@ class MascotasScreen extends StatelessWidget {
     };
     return Scaffold(
       appBar: AppBar(title: const Text('Mis mascotas')),
-      body: contenido,
+      body: RecargarAlVolver(
+        ruta: '/mascotas',
+        alVolver: () => vm.cargar(silencioso: true),
+        child: contenido,
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _abrir(context, '/mascotas/nueva'),
         icon: const Icon(Icons.add),
@@ -69,23 +72,27 @@ class MascotasScreen extends StatelessWidget {
               ? const VistaVacia(
                   mensaje: 'Ninguna mascota coincide con la búsqueda',
                 )
-              : ListView.builder(
-                  itemCount: mascotas.length,
-                  itemBuilder: (context, index) {
-                    final mascota = mascotas[index];
-                    return ListTile(
-                      leading: _FotoMascota(mascota: mascota),
-                      title: Text(mascota.nombre),
-                      subtitle: Text(
-                        [
-                          mascota.especie,
-                          mascota.raza,
-                        ].where((s) => s.isNotEmpty).join(' · '),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _abrir(context, '/mascotas/${mascota.id}'),
-                    );
-                  },
+              : RefreshIndicator(
+                  onRefresh: () => vm.cargar(silencioso: true),
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: mascotas.length,
+                    itemBuilder: (context, index) {
+                      final mascota = mascotas[index];
+                      return ListTile(
+                        leading: _FotoMascota(mascota: mascota),
+                        title: Text(mascota.nombre),
+                        subtitle: Text(
+                          [
+                            mascota.especie,
+                            mascota.raza,
+                          ].where((s) => s.isNotEmpty).join(' · '),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _abrir(context, '/mascotas/${mascota.id}'),
+                      );
+                    },
+                  ),
                 ),
         ),
       ],
@@ -93,14 +100,35 @@ class MascotasScreen extends StatelessWidget {
   }
 }
 
-class _FotoMascota extends StatelessWidget {
+class _FotoMascota extends StatefulWidget {
   const _FotoMascota({required this.mascota});
   final Mascota mascota;
+
+  @override
+  State<_FotoMascota> createState() => _FotoMascotaState();
+}
+
+class _FotoMascotaState extends State<_FotoMascota> {
+  // Se pide una vez por foto; si se creara en `build`, cada letra de la
+  // búsqueda volvería a pedir la URL firmada y la foto parpadearía.
+  late Future<String?> _url = _pedirUrl();
+
+  Future<String?> _pedirUrl() =>
+      context.read<MascotaRepository>().urlDeFoto(widget.mascota);
+
+  @override
+  void didUpdateWidget(_FotoMascota anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.mascota.fotoPath != widget.mascota.fotoPath) {
+      _url = _pedirUrl();
+    }
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<String?>(
-    future: context.read<MascotaRepository>().urlDeFoto(mascota),
+    future: _url,
     builder: (context, snapshot) => CircleAvatar(
-      foregroundImage: snapshot.hasData && snapshot.data != null
+      foregroundImage: snapshot.data != null
           ? NetworkImage(snapshot.data!)
           : null,
       child: const Icon(Icons.pets),

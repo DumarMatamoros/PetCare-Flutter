@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -125,6 +126,10 @@ class _AppConRouterState extends State<_AppConRouter> {
     return MaterialApp.router(
       title: 'PetCare',
       debugShowCheckedModeBanner: false,
+      // Textos del sistema (selector de fecha, diálogos, "Atrás") en español.
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: TemaApp.claro,
       darkTheme: TemaApp.oscuro,
       themeMode: switch (tema) {

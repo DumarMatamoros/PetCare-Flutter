@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -5,6 +7,7 @@ import 'package:petcare_flutter/core/errores/fallo.dart';
 import 'package:petcare_flutter/features/cuidados/domain/cuidado.dart';
 import 'package:petcare_flutter/features/cuidados/domain/cuidado_repository.dart';
 import 'package:petcare_flutter/features/cuidados/presentation/cuidado_form_view_model.dart';
+import 'package:petcare_flutter/features/tipos_cuidado/domain/tipo_cuidado.dart';
 import 'package:petcare_flutter/features/tipos_cuidado/domain/tipo_cuidado_repository.dart';
 
 class TiposRepositorioFalso extends Mock implements TipoCuidadoRepository {}
@@ -79,5 +82,23 @@ void main() {
     expect(resultado, isFalse);
     expect(viewModel.mensajeError, 'No se pudo registrar el cuidado.');
     expect(viewModel.guardando, isFalse);
+  });
+
+  test('si se cierra antes de cargar los tipos, no falla al terminar', () async {
+    final respuesta = Completer<List<TipoCuidado>>();
+    when(
+      () => tiposRepositorio.obtenerTipos(),
+    ).thenAnswer((_) => respuesta.future);
+    final cerrado = CuidadoFormViewModel(
+      1,
+      tiposRepositorio,
+      cuidadosRepositorio,
+    );
+
+    final carga = cerrado.cargarTipos();
+    cerrado.dispose();
+    respuesta.complete(const [TipoCuidado(id: 1, nombre: 'Baño')]);
+
+    await expectLater(carga, completes);
   });
 }

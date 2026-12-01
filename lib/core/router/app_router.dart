@@ -1,12 +1,11 @@
-import '../../features/ajustes/presentation/ajustes_view_model.dart';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/ajustes/presentation/ajustes_screen.dart';
+import '../../features/ajustes/presentation/ajustes_view_model.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/presentation/auth_formulario_view_model.dart';
-import '../../features/ajustes/presentation/ajustes_screen.dart';
 import '../../features/auth/presentation/sesion_view_model.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/auth/presentation/sign_up_screen.dart';
@@ -17,17 +16,17 @@ import '../../features/cuidados/presentation/detalle_mascota_screen.dart';
 import '../../features/cuidados/presentation/detalle_mascota_view_model.dart';
 import '../../features/inicio/presentation/inicio_screen.dart';
 import '../../features/inicio/presentation/inicio_view_model.dart';
-import '../../features/mascotas/domain/mascota_repository.dart';
-import '../../features/tipos_cuidado/domain/tipo_cuidado_repository.dart';
-import '../../features/tipos_cuidado/presentation/tipos_cuidado_screen.dart';
-import '../../features/tipos_cuidado/presentation/tipos_cuidado_view_model.dart';
-import '../widgets/navegacion_principal.dart';
 import '../../features/mascotas/domain/guardar_mascota_use_case.dart';
+import '../../features/mascotas/domain/mascota_repository.dart';
 import '../../features/mascotas/presentation/mascota_form_screen.dart';
 import '../../features/mascotas/presentation/mascota_form_view_model.dart';
 import '../../features/mascotas/presentation/mascotas_screen.dart';
 import '../../features/mascotas/presentation/mascotas_view_model.dart';
-import 'pantallas_provisionales.dart';
+import '../../features/tipos_cuidado/domain/tipo_cuidado_repository.dart';
+import '../../features/tipos_cuidado/presentation/tipos_cuidado_screen.dart';
+import '../../features/tipos_cuidado/presentation/tipos_cuidado_view_model.dart';
+import '../widgets/navegacion_principal.dart';
+import 'pantalla_no_encontrada.dart';
 
 /// Rutas a las que se entra sin sesión.
 const rutasPublicas = {'/sign-in', '/sign-up'};
@@ -48,9 +47,11 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
   refreshListenable: sesion,
   redirect: (context, state) =>
       redirigir(haySesion: sesion.haySesion, ruta: state.matchedLocation),
-  errorBuilder: (context, state) => const PantallaProvisional(
+  errorBuilder: (context, state) => const PantallaNoEncontrada(
     titulo: 'Página no encontrada',
-    enlaces: {'Ir a Inicio': '/inicio'},
+    mensaje: 'La página que buscas no existe.',
+    textoAccion: 'Ir a Inicio',
+    rutaAccion: '/inicio',
   ),
   routes: [
     // --- Sin sesión (Persona A) ---
@@ -191,9 +192,11 @@ Widget _formularioMascota(BuildContext context, int? id) =>
 Widget _conId(GoRouterState state, Widget Function(int id) construir) {
   final id = int.tryParse(state.pathParameters['id'] ?? '');
   if (id == null) {
-    return const PantallaProvisional(
+    return const PantallaNoEncontrada(
       titulo: 'Mascota no encontrada',
-      enlaces: {'Ir a Mis mascotas': '/mascotas'},
+      mensaje: 'No encontramos esta mascota.',
+      textoAccion: 'Ir a Mis mascotas',
+      rutaAccion: '/mascotas',
     );
   }
   return construir(id);

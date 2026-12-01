@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/estado/estado_carga.dart';
+import '../../../core/utilidades/formato.dart';
+import '../../../core/widgets/confirmar_descartar.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../../../core/widgets/vista_vacia.dart';
 import '../../tipos_cuidado/domain/tipo_cuidado.dart';
@@ -17,6 +19,24 @@ class CuidadoFormScreen extends StatefulWidget {
 
 class _CuidadoFormScreenState extends State<CuidadoFormScreen> {
   final _notasController = TextEditingController();
+  DateTime? _fechaInicial;
+
+  @override
+  void initState() {
+    super.initState();
+    _notasController.addListener(() => setState(() {}));
+  }
+
+  /// Hay algo que se perdería al salir sin guardar.
+  bool _hayCambios(CuidadoFormViewModel modelo) =>
+      modelo.tipoCuidadoId != null ||
+      _notasController.text.trim().isNotEmpty ||
+      modelo.fecha != _fechaInicial;
+
+  Future<void> _alSalir(bool salio, Object? _) async {
+    if (salio) return;
+    if (await confirmarDescartar(context) && mounted) context.pop();
+  }
 
   @override
   void dispose() {
@@ -40,8 +60,11 @@ class _CuidadoFormScreenState extends State<CuidadoFormScreen> {
   Future<void> _guardar(CuidadoFormViewModel modelo) async {
     final guardado = await modelo.guardar(_notasController.text);
 
-    if (!mounted) return;
-    if (guardado) context.pop();
+    if (!mounted || !guardado) return;
+    // El mensaje sale en el detalle de la mascota, al que se vuelve.
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Cuidado registrado')));
+    context.pop();
   }
 
   @override
@@ -82,71 +105,76 @@ class _CuidadoFormScreenState extends State<CuidadoFormScreen> {
 
     final tipos = estado.valor;
     final fecha = modelo.fecha;
+    _fechaInicial ??= fecha;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Registrar cuidado')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            DropdownButtonFormField<int>(
-              initialValue: modelo.tipoCuidadoId,
-              decoration: const InputDecoration(
-                labelText: 'Tipo de cuidado',
-                border: OutlineInputBorder(),
+    return PopScope(
+      canPop: !_hayCambios(modelo) || modelo.guardando,
+      onPopInvokedWithResult: _alSalir,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Registrar cuidado')),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              DropdownButtonFormField<int>(
+                initialValue: modelo.tipoCuidadoId,
+                decoration: const InputDecoration(
+                  labelText: 'Tipo de cuidado',
+                  border: OutlineInputBorder(),
+                ),
+                items: tipos
+                    .map(
+                      (tipo) => DropdownMenuItem<int>(
+                        value: tipo.id,
+                        child: Text(tipo.nombre),
+                      ),
+                    )
+                    .toList(),
+                onChanged: modelo.guardando ? null : modelo.seleccionarTipo,
               ),
-              items: tipos
-                  .map(
-                    (tipo) => DropdownMenuItem<int>(
-                      value: tipo.id,
-                      child: Text(tipo.nombre),
-                    ),
-                  )
-                  .toList(),
-              onChanged: modelo.guardando ? null : modelo.seleccionarTipo,
-            ),
-            const SizedBox(height: 20),
-            OutlinedButton.icon(
-              onPressed: modelo.guardando
-                  ? null
-                  : () => _seleccionarFecha(modelo),
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: Text(
-                fecha == null
-                    ? 'Seleccionar fecha'
-                    : MaterialLocalizations.of(context).formatMediumDate(fecha),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: modelo.guardando
+                    ? null
+                    : () => _seleccionarFecha(modelo),
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(
+                  fecha == null
+                      ? 'Seleccionar fecha'
+                      : 'Fecha: ${fechaLegible(fecha)}',
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _notasController,
-              enabled: !modelo.guardando,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Notas (opcional)',
-                alignLabelWithHint: true,
-                border: OutlineInputBorder(),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _notasController,
+                enabled: !modelo.guardando,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Notas (opcional)',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-            if (modelo.mensajeError != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                modelo.mensajeError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              if (modelo.mensajeError != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  modelo.mensajeError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: modelo.guardando ? null : () => _guardar(modelo),
+                child: modelo.guardando
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Guardar cuidado'),
               ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: modelo.guardando ? null : () => _guardar(modelo),
-              child: modelo.guardando
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Guardar cuidado'),
-            ),
-          ],
+          ),
         ),
       ),
     );

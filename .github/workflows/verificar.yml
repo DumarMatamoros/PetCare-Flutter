@@ -1,0 +1,38 @@
+# Corre el análisis y las pruebas en cada PR hacia main y en cada push a main.
+# Si falla, el PR muestra una ✗ roja antes de fusionar.
+name: Verificar
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Un push nuevo al mismo PR cancela la ejecución anterior.
+concurrency:
+  group: verificar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analizar-y-probar:
+    name: flutter analyze y flutter test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      # Los avisos "info" (como la obsolescencia de material.dart) no
+      # bloquean; los errores y las advertencias sí.
+      - name: Analizar
+        run: flutter analyze --no-fatal-infos
+
+      - name: Probar
+        run: flutter test

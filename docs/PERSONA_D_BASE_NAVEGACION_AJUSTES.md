@@ -8,7 +8,7 @@
 
 Este documento detalla la parte de Persona D del [plan técnico](plan-tecnico-implementacion.md). Lo que no aparece aquí (modelo de datos, reglas de arquitectura, forma de trabajo) está en el plan y no se repite.
 
-**Estado:** Paso 0 fusionado en `main`. Ajustes (Paso 1) en revisión en el [PR #1](https://github.com/DumarMatamoros/PetCare-Flutter/pull/1). Prueba manual en el emulador hecha (sección 8); faltan confirmar dos puntos de Supabase.
+**Estado:** Paso 0 y Ajustes (Paso 1) fusionados en `main`, junto con las partes de Persona A, B y C (PR #2, #3 y #4). Prueba manual en el emulador hecha y políticas de Supabase verificadas (sección 8); falta confirmar el acceso del equipo al proyecto Supabase.
 
 ## 2. Qué hay que construir
 
@@ -115,7 +115,9 @@ Manual, antes de avisar al grupo: registrar una cuenta desde una pantalla provis
 |---|---|
 | `flutter analyze` sin errores | Hecho |
 | `flutter test` en verde | Hecho: 22 pruebas (`SesionViewModel`, `redirigir`, `AjustesViewModel`, `PreferenciasRepositoryImpl`) |
-| Esquema SQL ejecutado y bucket creado | Hecho: las tres tablas responden y RLS oculta los datos sin sesión. Confirmar que se aplicó en Supabase la corrección de la política `cuidados propios` (ver `supabase/esquema.sql`) |
+| Esquema SQL ejecutado y bucket creado | Hecho: las tres tablas responden, RLS oculta los datos sin sesión y la política `cuidados propios` corregida está aplicada |
+| Un usuario no puede registrar cuidados en mascotas ajenas | Hecho: probado por la API con dos cuentas; Supabase responde 403 (`42501`) |
+| Registrar un cuidado y borrarlo en cascada con su mascota | Hecho: el cuidado se registra y, al borrar la mascota, su historial queda vacío (pendiente del PR #4) |
 | Equipo invitado al proyecto Supabase y al repositorio | Repositorio: hecho (Josue, Marcelo y Yimmi son colaboradores). Supabase: por confirmar |
 | La app arranca con `env.json` y conecta con Supabase | Hecho: en el emulador, Sign up crea la cuenta y entra a Inicio; con contraseña incorrecta muestra "Correo o contraseña incorrectos" |
 | Las diez rutas abren su pantalla | Hecho: las nueve provisionales y `AjustesScreen`; `/tipos-cuidado` se abre sin pestañas, como está previsto |
