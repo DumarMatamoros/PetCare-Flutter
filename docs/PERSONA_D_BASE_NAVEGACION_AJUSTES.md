@@ -3,12 +3,12 @@
 ## 1. Información general
 
 - **Responsable:** Dumar Abdul Matamoros Pluas (Persona D)
-- **Ramas:** el Paso 0 va directo a `main` (todavía no hay nadie más trabajando); Ajustes va en `feature/persona-d-ajustes`
+- **Ramas:** el Paso 0 fue directo a `main`; Ajustes, en `feature/persona-d-ajustes` (PR #1); la revisión de la app integrada, en `fix/persona-d-pendientes` (PR #5) y `feature/persona-d-mejoras-medianas` (PR #6)
 - **Módulo:** todo `core/`, contratos y modelos de `domain/`, `features/auth` (datos y sesión), router, Provider y `features/ajustes`
 
 Este documento detalla la parte de Persona D del [plan técnico](plan-tecnico-implementacion.md). Lo que no aparece aquí (modelo de datos, reglas de arquitectura, forma de trabajo) está en el plan y no se repite.
 
-**Estado:** Paso 0 y Ajustes (Paso 1) fusionados en `main`, junto con las partes de Persona A, B y C (PR #2, #3 y #4). Prueba manual en el emulador hecha y políticas de Supabase verificadas (sección 8); falta confirmar el acceso del equipo al proyecto Supabase.
+**Estado:** todo fusionado en `main`: Paso 0, Ajustes (PR #1), las partes de Persona A, B y C (PR #2, #3 y #4) y la revisión de la app integrada (PR #5 y #6, sección 9). El flujo completo del Paso 2 del plan está comprobado en el emulador y las políticas de Supabase, con peticiones HTTP (sección 8). Solo falta confirmar el acceso del equipo al proyecto Supabase.
 
 ## 2. Qué hay que construir
 
@@ -46,10 +46,13 @@ Este documento detalla la parte de Persona D del [plan técnico](plan-tecnico-im
 - `errores/fallo.dart`: `Fallo` con `mensaje`, y sus subclases `FalloRed`, `FalloSesion` y `FalloServidor`.
 - `estado/estado_carga.dart`: `Cargando`, `Datos`, `Vacio`, `ErrorCarga`.
 - `router/app_router.dart`: `GoRouter`, `redirect` y el `StatefulShellRoute` de las tres pestañas.
-- `router/pantallas_provisionales.dart`: un `Scaffold` con el nombre de la ruta. Cada persona cambia la suya por la real; el archivo se borra cuando no quede ninguna.
+- `router/pantalla_no_encontrada.dart`: pantalla para rutas que no existen o con un id inválido. Reemplazó a las pantallas provisionales del Paso 0.
+- `router/recargar_al_volver.dart`: vuelve a cargar una pestaña cuando se regresa a ella (las pestañas se mantienen montadas).
 - `sesion/almacen_sesion_seguro.dart`: implementa `LocalStorage` del SDK con `flutter_secure_storage`.
 - `tema/`: colores y tipografía, claro y oscuro.
+- `utilidades/fecha_sql.dart` y `utilidades/formato.dart`: fecha para Postgres y textos para mostrar (`1 dic 2026`, `25,5 kg`, `3 años`).
 - `widgets/vista_error.dart` y `widgets/vista_vacia.dart`: mensaje + botón "Reintentar", y mensaje + acción opcional.
+- `widgets/confirmar_descartar.dart`: diálogo "¿Descartar cambios?" de los formularios.
 
 ### `lib/features/`
 
@@ -67,6 +70,9 @@ Este documento detalla la parte de Persona D del [plan técnico](plan-tecnico-im
 
 - `test/features/auth/sesion_view_model_test.dart`
 - `test/core/router/redirect_test.dart`
+- `test/features/ajustes/ajustes_view_model_test.dart`
+- `test/features/ajustes/preferencias_repository_impl_test.dart`
+- `test/core/utilidades/formato_test.dart`
 
 ## 4. Modelos que usan todos
 
@@ -75,7 +81,7 @@ Este documento detalla la parte de Persona D del [plan técnico](plan-tecnico-im
 | `Usuario` | `id: String`, `correo: String` |
 | `Mascota` | `id: int?`, `nombre`, `especie`, `raza`, `fechaNacimiento: DateTime?`, `sexo`, `pesoKg: double?`, `fotoPath: String?` |
 | `TipoCuidado` | `id: int`, `nombre: String` |
-| `Cuidado` | `id: int?`, `mascotaId: int`, `tipoCuidadoId: int`, `tipoNombre: String`, `fecha: DateTime`, `notas: String?` |
+| `Cuidado` | `id: int?`, `mascotaId: int`, `tipoCuidadoId: int`, `tipoNombre: String`, `mascotaNombre: String`, `fecha: DateTime`, `notas: String?` |
 | `Preferencias` | `tema: Tema`, `ordenMascotas: OrdenMascotas`, `ordenHistorial: OrdenHistorial` |
 
 - `id` es `null` mientras el registro no se ha guardado; Supabase lo genera.
@@ -98,7 +104,7 @@ Este documento detalla la parte de Persona D del [plan técnico](plan-tecnico-im
 - **Persona A (Josue):** usa `AuthRepository` para registrar e iniciar sesión. La barra lateral para pantallas anchas se hace en el widget de pestañas de `app_router.dart`; avisar antes de tocarlo.
 - **Persona B (Marcelo):** implementa `MascotaRepository` y lo registra en `app.dart` en lugar del provisional. Lee `ordenMascotas` de `AjustesViewModel`.
 - **Persona C (Yimmi):** implementa `TipoCuidadoRepository` y `CuidadoRepository`. Lee `ordenHistorial` de `AjustesViewModel`.
-- Mientras B y C no fusionen sus implementaciones, `app.dart` registra repositorios provisionales que lanzan `FalloServidor('Pendiente')`, para que la app compile y arranque.
+- Hasta que B y C fusionaron sus implementaciones, `app.dart` registraba repositorios provisionales que lanzaban `FalloServidor('Pendiente')`. Ya se eliminaron.
 
 ## 7. Pruebas
 
@@ -114,14 +120,31 @@ Manual, antes de avisar al grupo: registrar una cuenta desde una pantalla provis
 | Verificación | Estado |
 |---|---|
 | `flutter analyze` sin errores | Hecho |
-| `flutter test` en verde | Hecho: 22 pruebas (`SesionViewModel`, `redirigir`, `AjustesViewModel`, `PreferenciasRepositoryImpl`) |
+| `flutter test` en verde | Hecho: 108 pruebas en todo el proyecto; 22 de ellas son de esta parte (`SesionViewModel`, `redirigir`, `AjustesViewModel`, `PreferenciasRepositoryImpl`) |
+| Verificación automática en cada PR | Hecho: GitHub Actions corre `flutter analyze` y `flutter test` (`.github/workflows/verificar.yml`); pasó en los PR #5 y #6 y en `main` |
 | Esquema SQL ejecutado y bucket creado | Hecho: las tres tablas responden, RLS oculta los datos sin sesión y la política `cuidados propios` corregida está aplicada |
 | Un usuario no puede registrar cuidados en mascotas ajenas | Hecho: probado por la API con dos cuentas; Supabase responde 403 (`42501`) |
-| Registrar un cuidado y borrarlo en cascada con su mascota | Hecho: el cuidado se registra y, al borrar la mascota, su historial queda vacío (pendiente del PR #4) |
+| Registrar un cuidado y borrarlo en cascada con su mascota | Hecho: el cuidado se registra y, al borrar la mascota, su historial queda vacío (pendiente que dejó el PR #4) |
+| Sin token, la API no devuelve datos | Hecho: las tres tablas responden con listas vacías |
 | Equipo invitado al proyecto Supabase y al repositorio | Repositorio: hecho (Josue, Marcelo y Yimmi son colaboradores). Supabase: por confirmar |
 | La app arranca con `env.json` y conecta con Supabase | Hecho: en el emulador, Sign up crea la cuenta y entra a Inicio; con contraseña incorrecta muestra "Correo o contraseña incorrectos" |
-| Las diez rutas abren su pantalla | Hecho: las nueve provisionales y `AjustesScreen`; `/tipos-cuidado` se abre sin pestañas, como está previsto |
+| Las diez rutas abren su pantalla | Hecho: con las pantallas reales de todos; `/tipos-cuidado` se abre sin pestañas, como está previsto |
 | Sin sesión, las rutas protegidas llevan a `/sign-in` | Hecho: sin sesión la app abre en Sign in; también cubierto por las pruebas de `redirigir` |
 | La sesión se restaura al reabrir la app | Hecho: tras forzar el cierre del proceso, la app vuelve a abrir en Inicio sin pedir sesión |
 | Ajustes: tema y órdenes se guardan y se aplican | Hecho: el tema oscuro y los dos órdenes se mantienen al reabrir la app y al volver a iniciar sesión |
 | Cerrar sesión vuelve a `/sign-in` | Hecho: "Cancelar" no cierra la sesión; confirmar lleva a Sign in |
+| Registrar una mascota con foto y verla en la lista y en Supabase | Hecho: foto tomada con la cámara; queda en `fotos-mascotas/<usuario>/` y se ve en el detalle |
+| Catálogo de tipos y registrar un cuidado que aparece al volver | Hecho: también se actualiza la actividad reciente de Inicio |
+| Modo avión en la lista de mascotas | Hecho: muestra "Sin conexión a internet"; reintentar sin red mantiene el aviso; al volver la red, "Reintentar" carga la lista |
+| Una segunda cuenta no ve las mascotas de la primera | Hecho: en el emulador, la segunda cuenta ve "Aún no tienes mascotas" en Inicio y en la lista; al volver a la primera, su mascota sigue ahí |
+| Girar el teléfono sin desbordes | Hecho: Inicio y detalle en horizontal en el emulador, con la barra lateral; lista y formulario cubiertos por la prueba automática de Persona A (horizontal con letra al 200 %) |
+
+## 9. Revisión de la app integrada (PR #5 y #6)
+
+Después de integrar las cuatro partes se revisó todo el código y se recorrió la app en el emulador. Se corrigió:
+
+- **Seguridad:** la política `cuidados propios` permitía registrar cuidados en mascotas ajenas. Se corrigió en Supabase, en `supabase/esquema.sql` y en el plan técnico.
+- **Errores:** la lista de mascotas no se actualizaba al registrar desde Inicio; el catálogo salía al revés (`order()` es descendente por defecto); los textos del sistema estaban en inglés; eliminar una mascota mostraba error si fallaba solo el borrado de su foto; el formulario de cuidado lanzaba una excepción si se cerraba antes de cargar los tipos; las fotos PNG se subían como `.jpg`; al editar no se veía la foto actual.
+- **Mejoras:** mensajes de confirmación, aviso al descartar cambios, selector de sexo, atajos de especie, edad, deslizar para actualizar, foto con la cámara, actividad reciente en Inicio y verificación automática de cada PR.
+
+El detalle de cada cambio, y lo que tocó del código de cada integrante, está en la descripción de los PR #5 y #6.
