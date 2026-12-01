@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/estado/estado_carga.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../../../core/widgets/vista_vacia.dart';
+import '../../../core/utilidades/formato.dart';
 import '../../tipos_cuidado/domain/tipo_cuidado.dart';
 import 'cuidado_form_view_model.dart';
 
@@ -114,7 +115,7 @@ class _CuidadoFormScreenState extends State<CuidadoFormScreen> {
               label: Text(
                 fecha == null
                     ? 'Seleccionar fecha'
-                    : MaterialLocalizations.of(context).formatMediumDate(fecha),
+                    : 'Fecha: ${fechaLegible(fecha)}',
               ),
             ),
             const SizedBox(height: 20),

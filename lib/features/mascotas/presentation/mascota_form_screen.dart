@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/estado/estado_carga.dart';
 import '../../../core/widgets/vista_error.dart';
+import '../../../core/utilidades/formato.dart';
 import '../domain/mascota.dart';
 import 'mascota_form_view_model.dart';
 
@@ -45,7 +46,9 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
     especie.text = m.especie;
     raza.text = m.raza;
     sexo.text = m.sexo;
-    peso.text = m.pesoKg?.toString() ?? '';
+    peso.text = m.pesoKg == null
+        ? ''
+        : pesoLegible(m.pesoKg!).replaceAll(' kg', '');
     fecha = m.fechaNacimiento;
     cargado = true;
   }
@@ -150,28 +153,41 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
                 icon: const Icon(Icons.photo_library_outlined),
                 label: const Text('Elegir foto'),
               ),
+              const SizedBox(height: 8),
               TextField(
                 controller: nombre,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                   labelText: 'Nombre *',
                   errorText: vm.errores['nombre'],
                 ),
               ),
+              const SizedBox(height: 16),
               TextField(
                 controller: especie,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                   labelText: 'Especie *',
                   errorText: vm.errores['especie'],
                 ),
               ),
+              const SizedBox(height: 16),
               TextField(
                 controller: raza,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Raza'),
               ),
+              const SizedBox(height: 16),
               TextField(
                 controller: sexo,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Sexo'),
               ),
+              const SizedBox(height: 16),
               TextField(
                 controller: peso,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -184,11 +200,10 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                onTap: _seleccionarFecha,
                 title: const Text('Fecha de nacimiento'),
                 subtitle: Text(
-                  fecha == null
-                      ? 'Sin fecha'
-                      : '${fecha!.day}/${fecha!.month}/${fecha!.year}',
+                  fecha == null ? 'Sin fecha' : fechaLegible(fecha!),
                 ),
                 trailing: IconButton(
                   tooltip: 'Elegir fecha de nacimiento',

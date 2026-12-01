@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/estado/estado_carga.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../../../core/widgets/vista_vacia.dart';
+import '../../../core/utilidades/formato.dart';
 import '../../ajustes/domain/preferencias.dart';
 import '../../ajustes/presentation/ajustes_view_model.dart';
 import '../../mascotas/domain/mascota.dart';
@@ -72,6 +73,7 @@ class DetalleMascotaScreen extends StatelessWidget {
                   ],
                 )
               : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _datosMascota(context, mascota, datos.urlFoto, modelo),
                     const SizedBox(height: 20),
@@ -92,7 +94,7 @@ class DetalleMascotaScreen extends StatelessWidget {
             width: 180,
             height: 180,
             child: Material(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              color: Theme.of(context).colorScheme.primaryContainer,
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -101,7 +103,15 @@ class DetalleMascotaScreen extends StatelessWidget {
                     ? null
                     : () => _verFotoCompleta(context, urlFoto, mascota.nombre),
                 child: urlFoto == null
-                    ? const Center(child: Icon(Icons.pets_outlined, size: 64))
+                    ? Center(
+                        child: Icon(
+                          Icons.pets,
+                          size: 64,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
+                        ),
+                      )
                     : Image.network(
                         urlFoto,
                         width: 180,
@@ -192,8 +202,6 @@ class DetalleMascotaScreen extends StatelessWidget {
     String? urlFoto,
     DetalleMascotaViewModel modelo,
   ) {
-    final localizaciones = MaterialLocalizations.of(context);
-
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -208,10 +216,9 @@ class DetalleMascotaScreen extends StatelessWidget {
             if (mascota.raza.isNotEmpty) Text('Raza: ${mascota.raza}'),
             if (mascota.sexo.isNotEmpty) Text('Sexo: ${mascota.sexo}'),
             if (mascota.fechaNacimiento != null)
-              Text(
-                'Nacimiento: ${localizaciones.formatMediumDate(mascota.fechaNacimiento!)}',
-              ),
-            if (mascota.pesoKg != null) Text('Peso: ${mascota.pesoKg} kg'),
+              Text('Nacimiento: ${fechaLegible(mascota.fechaNacimiento!)}'),
+            if (mascota.pesoKg != null)
+              Text('Peso: ${pesoLegible(mascota.pesoKg!)}'),
             const SizedBox(height: 16),
             Wrap(
               spacing: 8,
@@ -236,6 +243,10 @@ class DetalleMascotaScreen extends StatelessWidget {
                   label: const Text('Registrar cuidado'),
                 ),
                 TextButton.icon(
+                  // Acción destructiva: mismo color que "Cerrar sesión".
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
                   onPressed: () => _confirmarEliminarMascota(context, modelo),
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('Eliminar mascota'),
@@ -253,7 +264,6 @@ class DetalleMascotaScreen extends StatelessWidget {
     List<Cuidado> cuidados,
     DetalleMascotaViewModel modelo,
   ) {
-    final localizaciones = MaterialLocalizations.of(context);
     final orden = context.watch<AjustesViewModel>().ordenHistorial;
     final ordenados = [...cuidados]
       ..sort(
@@ -277,7 +287,7 @@ class DetalleMascotaScreen extends StatelessWidget {
               const Text('Aún no hay cuidados registrados.')
             else
               ...ordenados.map((cuidado) {
-                final fecha = localizaciones.formatMediumDate(cuidado.fecha);
+                final fecha = fechaLegible(cuidado.fecha);
 
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
