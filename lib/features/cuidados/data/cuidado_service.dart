@@ -14,6 +14,18 @@ class CuidadoService {
         .order('fecha', ascending: false);
   }
 
+  Future<List<Map<String, dynamic>>> obtenerRecientes(int limite) async {
+    return await _cliente
+        .from('cuidados')
+        .select('*, tipos_cuidado(nombre), mascotas(nombre)')
+        .order('fecha', ascending: false)
+        .order('id', ascending: false)
+        .limit(limite);
+  }
+
+  /// RLS deja ver solo los cuidados del usuario, así que cuenta los suyos.
+  Future<int> contar() => _cliente.from('cuidados').count();
+
   Future<Map<String, dynamic>> registrar(Map<String, dynamic> datos) async {
     return await _cliente
         .from('cuidados')

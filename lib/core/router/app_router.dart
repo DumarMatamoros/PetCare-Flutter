@@ -92,9 +92,10 @@ GoRouter crearRouter(SesionViewModel sesion) => GoRouter(
             GoRoute(
               path: '/inicio',
               builder: (context, state) => ChangeNotifierProvider(
-                create: (context) =>
-                    InicioViewModel(context.read<MascotaRepository>())
-                      ..cargar(),
+                create: (context) => InicioViewModel(
+                  context.read<MascotaRepository>(),
+                  context.read<CuidadoRepository>(),
+                )..cargar(),
                 child: const InicioScreen(),
               ),
             ),

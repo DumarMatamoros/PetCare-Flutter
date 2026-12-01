@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/utilidades/formato.dart';
 import '../../../core/widgets/marca_petcare.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../../../core/widgets/vista_vacia.dart';
+import '../../tipos_cuidado/presentation/icono_tipo.dart';
 
 /// Un cuidado de la sección "Actividad reciente", ya listo para mostrar.
 class CuidadoRecienteVista {
@@ -10,11 +12,15 @@ class CuidadoRecienteVista {
     required this.nombreTipo,
     required this.nombreMascota,
     required this.fecha,
+    this.alTocar,
   });
 
   final String nombreTipo;
   final String nombreMascota;
   final DateTime fecha;
+
+  /// Abre el detalle de la mascota.
+  final VoidCallback? alTocar;
 }
 
 /// Pantalla de Inicio, solo la parte visual. Copia el `HomeScreen` de Kotlin
@@ -470,54 +476,53 @@ class _CuidadoRecienteCard extends StatelessWidget {
       child: Card(
         color: colores.surface,
         elevation: 1,
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.all(Radius.circular(20)),
           side: BorderSide(color: colores.outlineVariant),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            spacing: 14,
-            children: [
-              _IconoCircular(
-                icono: Icons.favorite,
-                tamano: 52,
-                tamanoIcono: 27,
-                fondo: colores.primaryContainer,
-                colorIcono: colores.primary,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      cuidado.nombreTipo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.titleMedium!.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      '${cuidado.nombreMascota}  ·  ${_formatearFecha(cuidado.fecha)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.bodyLarge!.copyWith(
-                        color: colores.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+        child: InkWell(
+          onTap: cuidado.alTocar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              spacing: 14,
+              children: [
+                _IconoCircular(
+                  icono: iconoDeTipo(cuidado.nombreTipo),
+                  tamano: 52,
+                  tamanoIcono: 27,
+                  fondo: colores.primaryContainer,
+                  colorIcono: colores.primary,
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        cuidado.nombreTipo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.titleMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${cuidado.nombreMascota}  ·  ${fechaLegible(cuidado.fecha)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tema.textTheme.bodyLarge!.copyWith(
+                          color: colores.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-String _formatearFecha(DateTime fecha) {
-  String dosDigitos(int n) => n.toString().padLeft(2, '0');
-  return '${dosDigitos(fecha.day)}/${dosDigitos(fecha.month)}/${fecha.year}';
 }

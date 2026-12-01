@@ -91,13 +91,16 @@ class DetalleMascotaScreen extends StatelessWidget {
   }
 
   Widget _fotoMascota(BuildContext context, Mascota mascota, String? urlFoto) {
+    // En horizontal la pantalla es baja: la foto ocupa como máximo un tercio
+    // del alto para que los datos y los botones se vean sin desplazarse.
+    final tamano = (MediaQuery.sizeOf(context).height / 3).clamp(96.0, 180.0);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 180,
-            height: 180,
+            width: tamano,
+            height: tamano,
             child: Material(
               color: Theme.of(context).colorScheme.primaryContainer,
               shape: const CircleBorder(),
@@ -111,7 +114,7 @@ class DetalleMascotaScreen extends StatelessWidget {
                     ? Center(
                         child: Icon(
                           Icons.pets,
-                          size: 64,
+                          size: tamano * 0.36,
                           color: Theme.of(context)
                               .colorScheme
                               .onPrimaryContainer,
@@ -119,12 +122,12 @@ class DetalleMascotaScreen extends StatelessWidget {
                       )
                     : Image.network(
                         urlFoto,
-                        width: 180,
-                        height: 180,
+                        width: tamano,
+                        height: tamano,
                         fit: BoxFit.cover,
                         semanticLabel: 'Foto de ${mascota.nombre}',
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(Icons.pets_outlined, size: 64),
+                        errorBuilder: (_, _, _) => Center(
+                          child: Icon(Icons.pets, size: tamano * 0.36),
                         ),
                       ),
               ),
@@ -187,9 +190,8 @@ class DetalleMascotaScreen extends StatelessWidget {
                       height: double.infinity,
                       fit: BoxFit.contain,
                       semanticLabel: 'Foto completa de $nombre',
-                      errorBuilder: (_, _, _) => const Center(
-                        child: Text('No se pudo cargar la foto.'),
-                      ),
+                      errorBuilder: (_, _, _) =>
+                          Center(child: Text('No se pudo cargar la foto.')),
                     ),
                   ),
                 ),

@@ -16,11 +16,22 @@ class InicioScreen extends StatelessWidget {
     final estado = modelo.estado;
     return RecargarAlVolver(
       ruta: '/inicio',
-      alVolver: modelo.cargar,
+      alVolver: () => modelo.cargar(silencioso: true),
       child: InicioView(
         cargando: estado is Cargando<int>,
         error: estado is ErrorCarga<int> ? estado.mensaje : null,
         totalMascotas: estado is Datos<int> ? estado.valor : 0,
+        totalCuidados: modelo.totalCuidados,
+        cuidadosRecientes: modelo.recientes
+            ?.map(
+              (cuidado) => CuidadoRecienteVista(
+                nombreTipo: cuidado.tipoNombre,
+                nombreMascota: cuidado.mascotaNombre,
+                fecha: cuidado.fecha,
+                alTocar: () => context.go('/mascotas/${cuidado.mascotaId}'),
+              ),
+            )
+            .toList(),
         onVerMascotas: () => context.go('/mascotas'),
         onRegistrarMascota: () => context.go('/mascotas/nueva'),
         onVerCatalogo: () => context.push('/tipos-cuidado'),

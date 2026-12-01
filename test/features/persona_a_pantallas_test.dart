@@ -185,7 +185,7 @@ void main() {
       expect(find.text('3'), findsOneWidget);
       expect(find.text('8'), findsOneWidget);
       expect(find.text('Vacunación'), findsOneWidget);
-      expect(find.text('Luna  ·  10/11/2026'), findsOneWidget);
+      expect(find.text('Luna  ·  10 nov 2026'), findsOneWidget);
     });
 
     testWidgets(

@@ -17,6 +17,7 @@ import 'package:petcare_flutter/features/mascotas/domain/mascota.dart';
 import 'package:petcare_flutter/features/mascotas/domain/guardar_mascota_use_case.dart';
 import 'package:petcare_flutter/features/mascotas/domain/mascota_repository.dart';
 import 'package:petcare_flutter/features/tipos_cuidado/domain/tipo_cuidado_repository.dart';
+import 'package:petcare_flutter/features/cuidados/domain/cuidado_repository.dart';
 import 'package:provider/provider.dart';
 
 class _Preferencias extends Mock implements PreferenciasRepository {}
@@ -26,6 +27,8 @@ class _AuthRepository extends Mock implements AuthRepository {}
 class _MascotaRepository extends Mock implements MascotaRepository {}
 
 class _TipoCuidadoRepository extends Mock implements TipoCuidadoRepository {}
+
+class _CuidadoRepository extends Mock implements CuidadoRepository {}
 
 void main() {
   const ana = Usuario(id: 'u1', correo: 'ana@correo.com');
@@ -48,6 +51,9 @@ void main() {
     when(() => mascotas.urlDeFoto(any())).thenAnswer((_) async => null);
     when(mascotas.obtenerMascotas).thenAnswer((_) async => [luna]);
     when(tiposCuidado.obtenerTipos).thenAnswer((_) async => []);
+    final cuidados = _CuidadoRepository();
+    when(cuidados.contar).thenAnswer((_) async => 0);
+    when(() => cuidados.obtenerRecientes()).thenAnswer((_) async => []);
 
     final sesion = SesionViewModel(auth);
     router = crearRouter(sesion);
@@ -71,6 +77,7 @@ void main() {
           Provider<MascotaRepository>.value(value: mascotas),
           Provider(create: (_) => GuardarMascotaUseCase(mascotas)),
           Provider<TipoCuidadoRepository>.value(value: tiposCuidado),
+          Provider<CuidadoRepository>.value(value: cuidados),
           ChangeNotifierProvider<SesionViewModel>.value(value: sesion),
         ],
         child: MaterialApp.router(theme: TemaApp.claro, routerConfig: router),

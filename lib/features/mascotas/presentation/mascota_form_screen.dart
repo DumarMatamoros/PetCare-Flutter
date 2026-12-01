@@ -10,6 +10,7 @@ import '../../../core/utilidades/formato.dart';
 import '../../../core/widgets/confirmar_descartar.dart';
 import '../../../core/widgets/vista_error.dart';
 import '../domain/mascota.dart';
+import '../domain/mascota_repository.dart';
 import 'mascota_form_view_model.dart';
 
 /// Especies que se ofrecen como atajo; se puede escribir cualquier otra.
@@ -46,6 +47,9 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
   bool cargado = false;
   String? errorPeso;
 
+  /// URL de la foto que ya tiene la mascota, para mostrarla al editar.
+  Future<String?>? _urlFotoActual;
+
   /// Estado del formulario al abrirlo, para saber si hay cambios sin guardar.
   String? _firmaInicial;
 
@@ -75,6 +79,13 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
         ? ''
         : pesoLegible(m.pesoKg!).replaceAll(' kg', '');
     fecha = m.fechaNacimiento;
+    if (m.fotoPath != null) {
+      // Se llama desde `build`, donde `context.read` no está permitido.
+      _urlFotoActual = Provider.of<MascotaRepository>(
+        context,
+        listen: false,
+      ).urlDeFoto(m);
+    }
     cargado = true;
   }
 
@@ -90,10 +101,36 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
 
   bool get _hayCambios => _firmaInicial != null && _firma() != _firmaInicial;
 
+  /// Pregunta si la foto sale de la cámara o de la galería.
   Future<void> _elegirFoto() async {
+    final origen = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (hoja) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Tomar foto'),
+              onTap: () => Navigator.of(hoja).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Elegir de la galería'),
+              onTap: () => Navigator.of(hoja).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (origen != null) await _tomarFoto(origen);
+  }
+
+  Future<void> _tomarFoto(ImageSource origen) async {
     try {
       final elegida = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
+        source: origen,
         maxWidth: 1024,
         imageQuality: 70,
       );
@@ -109,7 +146,7 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo seleccionar la foto')),
+          const SnackBar(content: Text('No se pudo obtener la foto')),
         );
       }
     }
@@ -197,20 +234,30 @@ class _MascotaFormScreenState extends State<MascotaFormScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Center(
-                  child: CircleAvatar(
-                    radius: 45,
-                    backgroundImage: fotoBytes == null
-                        ? null
-                        : MemoryImage(fotoBytes!),
-                    child: foto == null
-                        ? const Icon(Icons.pets, size: 40)
-                        : null,
+                  child: FutureBuilder<String?>(
+                    future: _urlFotoActual,
+                    builder: (context, url) {
+                      final ImageProvider? imagen = fotoBytes != null
+                          ? MemoryImage(fotoBytes!)
+                          : url.data != null
+                          ? NetworkImage(url.data!)
+                          : null;
+                      return CircleAvatar(
+                        radius: 45,
+                        foregroundImage: imagen,
+                        child: const Icon(Icons.pets, size: 40),
+                      );
+                    },
                   ),
                 ),
                 TextButton.icon(
                   onPressed: vm.guardando ? null : _elegirFoto,
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Elegir foto'),
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(
+                    foto != null || original?.fotoPath != null
+                        ? 'Cambiar foto'
+                        : 'Agregar foto',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
