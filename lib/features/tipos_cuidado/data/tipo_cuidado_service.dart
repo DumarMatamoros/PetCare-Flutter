@@ -7,6 +7,10 @@ class TipoCuidadoService {
   final SupabaseClient _cliente;
 
   Future<List<Map<String, dynamic>>> obtenerTipos() async {
-    return await _cliente.from('tipos_cuidado').select().order('id');
+    // `order` es descendente por defecto en postgrest.
+    return await _cliente
+        .from('tipos_cuidado')
+        .select()
+        .order('id', ascending: true);
   }
 }
