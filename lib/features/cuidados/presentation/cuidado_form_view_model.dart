@@ -33,6 +33,20 @@ class CuidadoFormViewModel extends ChangeNotifier {
   String? _mensajeError;
   String? get mensajeError => _mensajeError;
 
+  bool _descartado = false;
+
+  @override
+  void dispose() {
+    _descartado = true;
+    super.dispose();
+  }
+
+  /// Evita notificar si la pantalla se cerró mientras esperaba a Supabase.
+  @override
+  void notifyListeners() {
+    if (!_descartado) super.notifyListeners();
+  }
+
   Future<void> cargarTipos() async {
     _estadoTipos = const Cargando();
     notifyListeners();
