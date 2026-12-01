@@ -40,16 +40,18 @@ Las 92 pruebas corresponden al conjunto del proyecto.
 12. Sin conexión, el catálogo muestra un error; al recuperar internet y reintentar, aparecen los cuatro tipos.
 13. Si se abre el formulario de cuidado sin conexión, falla la carga de tipos. Al recuperar internet y reintentar, aparece el formulario con los tipos disponibles.
 
-La separación entre cuentas se comprobó desde la app. No se realizaron pruebas directas de autorización mediante peticiones HTTP.
+La separación entre cuentas se comprobó desde la app y, además, con peticiones HTTP directas (ver la sección siguiente).
 
-### Comprobaciones en Supabase pendientes de Dumar
+### Comprobaciones en Supabase (hechas por Dumar)
 
-Yimmi no dispone de acceso al panel administrativo del proyecto. Se solicita a Dumar:
+Yimmi no dispone de acceso al panel administrativo del proyecto, así que Dumar las hizo con peticiones HTTP a la API de Supabase, usando dos cuentas de prueba:
 
-- Comprobar en la tabla `cuidados` un registro creado desde la app.
-- Confirmar que al eliminar una mascota se eliminan también sus cuidados mediante el borrado en cascada.
+- **Cuidado registrado:** un cuidado creado con la sesión de la cuenta A aparece en la tabla `cuidados` con su `usuario_id`, `mascota_id`, tipo y fecha.
+- **Borrado en cascada:** al eliminar la mascota, la consulta de sus cuidados devuelve una lista vacía.
+- **Sin sesión:** las tres tablas responden, pero devuelven listas vacías: RLS no muestra datos sin token.
+- **Con otra cuenta:** la cuenta A no puede registrar un cuidado en una mascota de la cuenta B; Supabase responde 403 (`new row violates row-level security policy`). Esta prueba encontró que la política `cuidados propios` original lo permitía; se corrigió en Supabase y en `supabase/esquema.sql` (PR #5).
 
-La desaparición de la mascota en la app está comprobada; la eliminación de sus registros asociados requiere la revisión directa en Supabase.
+Los datos de prueba se borraron después de cada comprobación.
 
 ## 8. Estado de verificación
 
@@ -61,10 +63,10 @@ La desaparición de la mascota en la app está comprobada; la eliminación de su
 | Detalle muestra los datos y la foto de la mascota | Hecho |
 | Foto circular y apertura de la imagen completa | Hecho: comprobado en el teléfono |
 | Registrar un cuidado y verlo en el historial | Hecho: actualización al regresar comprobada |
-| Ver el cuidado registrado en el panel de Supabase | Pendiente de Dumar: requiere acceso al panel |
+| Ver el cuidado registrado en Supabase | Hecho por Dumar: comprobado con la API |
 | Eliminar un cuidado | Hecho: cancelación, confirmación y comprobación al volver a entrar |
 | Eliminar mascota con confirmación | Hecho: cancelación, eliminación y regreso a la lista |
-| Borrado en cascada de los cuidados de la mascota eliminada | Pendiente de Dumar: comprobar en Supabase |
+| Borrado en cascada de los cuidados de la mascota eliminada | Hecho por Dumar: tras eliminar la mascota, sus cuidados ya no existen |
 | Orden del historial según Ajustes | Hecho: comprobado con fechas diferentes |
 | Transición de carga a datos en el detalle | Hecho: cubierta por prueba automatizada |
 | Historial vacío conserva los datos de la mascota | Hecho: muestra “Aún no hay cuidados registrados” |
@@ -72,4 +74,4 @@ La desaparición de la mascota en la app está comprobada; la eliminación de su
 | Error de red y reintento en el catálogo | Hecho: comprobado en el teléfono |
 | Error de red y reintento al cargar los tipos del formulario | Hecho: comprobado en el teléfono |
 | Separación de datos entre cuentas desde la app | Hecho: comprobado con dos cuentas |
-| Autorización mediante peticiones HTTP con y sin token | No realizada; pendiente de coordinación del equipo |
+| Autorización mediante peticiones HTTP con y sin token | Hecho por Dumar: sin token no se ve nada; con otra cuenta, 403 |
