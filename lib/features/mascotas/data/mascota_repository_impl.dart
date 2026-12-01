@@ -71,7 +71,11 @@ class MascotaRepositoryImpl implements MascotaRepository {
     final mascota = Mascota.fromMap(await _servicio.obtener(id));
     await _servicio.eliminar(id);
     if (mascota.fotoPath != null) {
-      await _servicio.eliminarFoto(mascota.fotoPath!);
+      try {
+        await _servicio.eliminarFoto(mascota.fotoPath!);
+      } catch (_) {
+        /* la mascota ya se eliminó; la foto huérfana no afecta al usuario */
+      }
     }
   });
 

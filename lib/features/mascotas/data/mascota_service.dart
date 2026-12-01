@@ -25,15 +25,26 @@ class MascotaService {
   Future<String> subirFoto(XFile foto) async {
     final usuario = _cliente.auth.currentUser;
     if (usuario == null) throw StateError('No hay una sesión activa');
-    final ruta = '${usuario.id}/${DateTime.now().microsecondsSinceEpoch}.jpg';
+    final (extension, tipo) = _formato(foto);
+    final ruta =
+        '${usuario.id}/${DateTime.now().microsecondsSinceEpoch}.$extension';
     await _cliente.storage
         .from(_bucket)
         .uploadBinary(
           ruta,
           await foto.readAsBytes(),
-          fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          fileOptions: FileOptions(contentType: tipo),
         );
     return ruta;
+  }
+
+  /// Extensión y tipo MIME según el archivo elegido; JPEG si no se reconoce.
+  static (String, String) _formato(XFile foto) {
+    final nombre = foto.name.toLowerCase();
+    if (nombre.endsWith('.png')) return ('png', 'image/png');
+    if (nombre.endsWith('.webp')) return ('webp', 'image/webp');
+    if (nombre.endsWith('.gif')) return ('gif', 'image/gif');
+    return ('jpg', 'image/jpeg');
   }
 
   Future<void> eliminarFoto(String ruta) async {
