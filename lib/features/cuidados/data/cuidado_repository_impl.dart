@@ -17,6 +17,19 @@ class CuidadoRepositoryImpl implements CuidadoRepository {
   }
 
   @override
+  Future<List<Cuidado>> obtenerRecientes({int limite = 3}) {
+    return _traducir(() async {
+      final filas = await _servicio.obtenerRecientes(limite);
+      return filas.map(Cuidado.fromMap).toList();
+    }, 'No se pudo cargar la actividad reciente.');
+  }
+
+  @override
+  Future<int> contar() {
+    return _traducir(_servicio.contar, 'No se pudieron contar los cuidados.');
+  }
+
+  @override
   Future<Cuidado> registrar(Cuidado cuidado) {
     return _traducir(() async {
       final fila = await _servicio.registrar(cuidado.toMap());

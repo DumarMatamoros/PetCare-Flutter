@@ -7,6 +7,7 @@ class Cuidado {
     required this.mascotaId,
     required this.tipoCuidadoId,
     this.tipoNombre = '',
+    this.mascotaNombre = '',
     required this.fecha,
     this.notas,
   });
@@ -19,6 +20,11 @@ class Cuidado {
   /// Nombre del tipo, para pintar el historial sin otra consulta. Se lee con
   /// `select('*, tipos_cuidado(nombre)')`.
   final String tipoNombre;
+
+  /// Nombre de la mascota, para la actividad reciente de Inicio. Se lee con
+  /// `select('*, mascotas(nombre)')`; en el historial de una mascota no hace
+  /// falta y queda vacío.
+  final String mascotaNombre;
   final DateTime fecha;
   final String? notas;
 
@@ -29,11 +35,13 @@ class Cuidado {
     tipoNombre:
         (map['tipos_cuidado'] as Map<String, dynamic>?)?['nombre'] as String? ??
         '',
+    mascotaNombre:
+        (map['mascotas'] as Map<String, dynamic>?)?['nombre'] as String? ?? '',
     fecha: DateTime.parse(map['fecha'] as String),
     notas: map['notas'] as String?,
   );
 
-  /// Columnas para insertar. No lleva `id`, `usuario_id` ni `tipoNombre`.
+  /// Columnas para insertar. No lleva `id`, `usuario_id` ni los nombres.
   Map<String, dynamic> toMap() => {
     'mascota_id': mascotaId,
     'tipo_cuidado_id': tipoCuidadoId,
