@@ -115,7 +115,11 @@ create policy "mascotas propias" on mascotas for all to authenticated
   using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
 
 create policy "cuidados propios" on cuidados for all to authenticated
-  using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
+  using (usuario_id = auth.uid())
+  with check (
+    usuario_id = auth.uid()
+    and exists (select 1 from mascotas m where m.id = mascota_id and m.usuario_id = auth.uid())
+  );
 
 create policy "catalogo de solo lectura" on tipos_cuidado for select to authenticated
   using (true);
