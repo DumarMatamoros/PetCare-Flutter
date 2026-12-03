@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateY="-2">
+        <!-- Dedo exterior izquierdo (centro 29.5, 50, 14x18) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M29.5,41 A7,9 0 1,0 29.5,59 A7,9 0 1,0 29.5,41 Z" />
+        <!-- Dedo interior izquierdo (centro 44, 37.25, 15x22.5) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M44,26 A7.5,11.25 0 1,0 44,48.5 A7.5,11.25 0 1,0 44,26 Z" />
+        <!-- Dedo interior derecho (centro 64, 37.25, 15x22.5) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M64,26 A7.5,11.25 0 1,0 64,48.5 A7.5,11.25 0 1,0 64,26 Z" />
+        <!-- Dedo exterior derecho (centro 78.5, 50, 14x18) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M78.5,41 A7,9 0 1,0 78.5,59 A7,9 0 1,0 78.5,41 Z" />
+        <!-- Almohadilla con corazón recortado -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M54,51.5 C47.5,51.5 43.6,54.7 41.6,59.6 C33.8,61.4 28.5,66.5 28.5,73.5 C28.5,82.7 38.4,88.5 54,88.5 C69.6,88.5 79.5,82.7 79.5,73.5 C79.5,66.5 74.2,61.4 66.4,59.6 C64.4,54.7 60.5,51.5 54,51.5 Z M54,78 C51.4,75.9 46.5,71.2 46.5,67.6 C46.5,64.4 48.5,62.3 51.1,62.3 C52.4,62.3 53.4,63 54,64 C54.6,63 55.6,62.3 56.9,62.3 C59.5,62.3 61.5,64.4 61.5,67.6 C61.5,71.2 56.6,75.9 54,78 Z" />
+    </group>
+</vector>
