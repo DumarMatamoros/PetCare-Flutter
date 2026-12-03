@@ -8,7 +8,7 @@
 
 Este documento detalla tu parte del [plan técnico](plan-tecnico-implementacion.md). Lee primero el plan: aquí no se repiten el modelo de datos ni las reglas de arquitectura.
 
-**Estado:** nada implementado todavía. Ve llenando la tabla de la sección 8 a medida que avances.
+**Estado:** autenticación, Inicio y navegación adaptable implementados en el PR #2 e integrados en `main` mediante el PR #3. Los PR #5 y #6 incorporaron correcciones y mejoras a la app integrada. La sección 8 recoge las comprobaciones disponibles.
 
 ## 2. Qué te toca construir
 
@@ -116,14 +116,14 @@ Manual, en el emulador:
 
 | Verificación | Estado |
 |---|---|
-| `flutter analyze` sin errores | Pendiente |
-| `flutter test` en verde | Pendiente |
-| Sign up con correo nuevo entra a Inicio | Pendiente |
-| Sign in correcto entra a Inicio | Pendiente |
-| Validaciones de correo, contraseña y confirmación | Pendiente |
-| Mensajes de error con credenciales incorrectas y sin conexión | Pendiente |
-| Inicio muestra el conteo real de mascotas | Pendiente (depende de B) |
-| Inicio: estados cargando, vacío y error con "Reintentar" | Pendiente |
-| Barra lateral en pantalla ancha | Pendiente |
-| Ninguna pantalla se desborda al girar | Pendiente (depende de B y C) |
-| Revisión de accesibilidad de toda la app | Pendiente (depende de B y C) |
+| `flutter analyze` sin errores | Hecho: comprobado en la integración y las verificaciones automáticas de los PR. |
+| `flutter test` en verde | Hecho: pruebas automatizadas del proyecto, incluidos autenticación, Inicio y navegación. |
+| Sign up con correo nuevo entra a Inicio | Hecho: Dumar comprobó el registro y la entrada a Inicio en el emulador. |
+| Sign in correcto entra a Inicio | Hecho: Josue confirmó el flujo en su teléfono; la redirección también tiene prueba automatizada. |
+| Validaciones de correo, contraseña y confirmación | Hecho: pruebas automatizadas de validadores y ViewModels. |
+| Mensajes de error con credenciales incorrectas y sin conexión | Hecho: credenciales incorrectas comprobadas por Dumar en el emulador; fallo de red cubierto por pruebas de autenticación. |
+| Inicio muestra el conteo real de mascotas | Hecho: conectado al repositorio de mascotas en el PR #3; Dumar comprobó los datos de dos cuentas en el emulador. |
+| Inicio: estados cargando, vacío y error con "Reintentar" | Hecho: pruebas automatizadas del ViewModel y de la pantalla, incluido el reintento. |
+| Barra lateral en pantalla ancha | Hecho: prueba automatizada de navegación y comprobación en el emulador por Dumar. |
+| Ninguna pantalla se desborda al girar | Parcial: pruebas automatizadas de Inicio, autenticación, listado y formulario de mascotas con letra ampliada; Dumar comprobó Inicio y detalle en horizontal en el emulador. Falta documentar el resto de pantallas. |
+| Revisión de accesibilidad de toda la app | Parcial: pruebas automáticas de tamaño de controles, etiquetas y contraste en autenticación e Inicio, y texto ampliado en listado y formulario de mascotas. Pendiente documentar la revisión manual con TalkBack y la cobertura del resto de pantallas. |
