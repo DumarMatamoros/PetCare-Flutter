@@ -8,7 +8,7 @@
 
 Este documento detalla tu parte del [plan técnico](plan-tecnico-implementacion.md). Lee primero el plan: aquí no se repiten el modelo de datos ni las reglas de arquitectura.
 
-**Estado:** nada implementado todavía. Ve llenando la tabla de la sección 8 a medida que avances.
+**Estado:** módulo de mascotas implementado e integrado en `main` mediante el PR #3. El PR #5 corrigió errores y añadió mejoras al formulario y la lista; el PR #6 incorporó la cámara y la foto actual al editar.
 
 ## 2. Qué te toca construir
 
@@ -148,14 +148,14 @@ Manual, en el emulador:
 
 | Verificación | Estado |
 |---|---|
-| `flutter analyze` sin errores | Pendiente |
-| `flutter test` en verde | Pendiente |
-| Registrar una mascota y verla en la lista | Pendiente |
-| Validaciones: nombre, especie, fecha futura, peso | Pendiente |
-| Editar una mascota (carga los datos y los guarda) | Pendiente |
-| Foto: se sube, se muestra y se reemplaza | Pendiente |
-| Búsqueda por nombre | Pendiente |
-| Orden según Ajustes | Pendiente (depende de D) |
-| Estados cargando, vacío y error con "Reintentar" | Pendiente |
-| Cada cuenta ve solo sus mascotas | Pendiente |
-| Eliminar desde el detalle borra también la foto | Pendiente (depende de C) |
+| `flutter analyze` sin errores | Hecho: Dumar reportó análisis sin errores ni advertencias en el PR #6. |
+| `flutter test` en verde | Hecho: Dumar reportó 108 pruebas del proyecto aprobadas en el PR #6. |
+| Registrar una mascota y verla en la lista | Hecho: comprobado por Marcelo y en la revisión integrada del PR #5 en el emulador. |
+| Validaciones: nombre, especie, fecha futura, peso | Hecho: Marcelo probó las validaciones y las pruebas del caso de uso cubren campos inválidos. |
+| Editar una mascota (carga los datos y los guarda) | Hecho: Dumar probó la edición en el emulador en el PR #5. |
+| Foto: se sube, se muestra y se reemplaza | Hecho: el equipo reportó el flujo con foto en el emulador; el PR #6 comprobó la foto de cámara en el detalle y al editar. La eliminación del archivo anterior en Storage no quedó documentada por separado. |
+| Búsqueda por nombre | Hecho: Marcelo la probó y Dumar también la comprobó en el emulador en el PR #5. |
+| Orden según Ajustes | Hecho: conectado al listado en el PR #3; Dumar reportó la prueba del flujo del plan en el emulador. |
+| Estados cargando, vacío y error con "Reintentar" | Hecho: las pruebas de `MascotasViewModel` cubren vacío, error y recuperación; Dumar reportó la prueba sin conexión y reintento en el emulador en el PR #5. |
+| Cada cuenta ve solo sus mascotas | Hecho: Yimmi lo comprobó desde la app con dos cuentas; Dumar verificó las políticas mediante la API, según la documentación de Persona C. |
+| Eliminar desde el detalle borra también la foto | Parcial: Yimmi comprobó la eliminación de la mascota desde la app. Falta evidencia de la eliminación de la foto en Storage; el PR #5 indica que la mascota puede eliminarse aunque falle la limpieza de la foto. |
